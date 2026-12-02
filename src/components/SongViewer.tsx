@@ -74,6 +74,8 @@ type Props = {
   userId?: string | null
   /** When set, the sidebar shows this playlist instead of favorites. */
   playlistId?: string | null
+  /** Present when the signed-in user created this song. */
+  editSong?: { username: string; slug: string } | null
 }
 
 export function SongViewer({
@@ -85,6 +87,7 @@ export function SongViewer({
   songStatus,
   userId = null,
   playlistId = null,
+  editSong = null,
 }: Props) {
   const fullscreen = useFullscreen()
   const [currentKey, setCurrentKey] = useState(parsed.key || originalKey)
@@ -110,7 +113,11 @@ export function SongViewer({
   const probeRef = useRef<HTMLDivElement>(null)
   const layoutSigRef = useRef('')
   const pageRef = useRef(0)
+  const pageCountRef = useRef(1)
   const swipeDirectionRef = useRef(swipeDirection)
+  const goToPageRef = useRef<
+    (nextPage: number, behavior?: ScrollBehavior) => void
+  >(() => {})
   const ignoreScrollRef = useRef(false)
   const ignoreScrollTimer = useRef<number | null>(null)
   const verticalSwipe = swipeDirection === 'vertical'
@@ -511,6 +518,9 @@ export function SongViewer({
     )
   }
 
+  goToPageRef.current = goToPage
+  pageCountRef.current = pages.length
+
   const onLayoutDensityChange = (next: LayoutDensity) => {
     if (next === layoutDensity) return
     setLayoutDensity(next)
@@ -567,6 +577,31 @@ export function SongViewer({
       el.removeEventListener('scroll', onScroll)
       clearIgnoreScroll()
     }
+  }, [])
+
+  // Horizontal paging ignores a normal mouse wheel. Turn that wheel into
+  // page changes so a mouse can move through the sheet without swiping.
+  useEffect(() => {
+    const el = scrollerRef.current
+    if (!el) return
+    let lockedUntil = 0
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey) return
+      if (swipeDirectionRef.current === 'vertical') return
+      if (pageCountRef.current < 2) return
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+      if (event.deltaY === 0) return
+      event.preventDefault()
+      const now = performance.now()
+      if (now < lockedUntil) return
+      const dir = event.deltaY > 0 ? 1 : -1
+      const next = pageRef.current + dir
+      if (next < 0 || next >= pageCountRef.current) return
+      lockedUntil = now + 420
+      goToPageRef.current(next)
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
   }, [])
 
   const pageChords = useMemo(() => {
@@ -769,6 +804,7 @@ export function SongViewer({
             ? { playlistId, label: playlist?.name ?? 'Playlist' }
             : undefined
         }
+        editSong={editSong ?? undefined}
       />
 
       {playlistNotice ? (
@@ -827,10 +863,13 @@ export function SongViewer({
               >
                 {i === 0 && (
                   <div className="print-only print-header">
-                    <h1>{title}</h1>
-                    <p>
-                      {artist} · Key: {currentKey}
-                    </p>
+                    <h1>
+                      {title}
+                      {currentKey ? (
+                        <span className="print-header__key">{currentKey}</span>
+                      ) : null}
+                    </h1>
+                    {artist ? <p>{artist}</p> : null}
                   </div>
                 )}
                 <div
@@ -884,10 +923,13 @@ export function SongViewer({
       {/* Full song for print (all pages stacked) */}
       <div className="print-only print-full-song" aria-hidden="true">
         <div className="print-header">
-          <h1>{title}</h1>
-          <p>
-            {artist} · Key: {currentKey}
-          </p>
+          <h1>
+            {title}
+            {currentKey ? (
+              <span className="print-header__key">{currentKey}</span>
+            ) : null}
+          </h1>
+          {artist ? <p>{artist}</p> : null}
         </div>
         {charts !== 'off' && (
           <ChordChartsStrip

@@ -25,16 +25,14 @@ export function SongListSkeleton({
         </div>
       </header>
 
-      {variant === 'catalog' ? (
-        <div className="song-index__filters" aria-hidden="true">
-          <SkeletonBlock className="skeleton--search" />
-          <div className="letter-chips letter-chips--skeleton">
-            {Array.from({ length: 10 }, (_, i) => (
-              <SkeletonBlock key={i} className="skeleton--letter" />
-            ))}
-          </div>
+      <div className="song-index__filters" aria-hidden="true">
+        <SkeletonBlock className="skeleton--search" />
+        <div className="letter-chips letter-chips--skeleton">
+          {Array.from({ length: 10 }, (_, i) => (
+            <SkeletonBlock key={i} className="skeleton--letter" />
+          ))}
         </div>
-      ) : null}
+      </div>
 
       <SongListShimmer
         rows={variant === 'mine' ? 5 : 6}

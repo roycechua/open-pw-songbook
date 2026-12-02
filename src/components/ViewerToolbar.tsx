@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
+import { useHorizontalWheel } from '#/lib/useHorizontalWheel'
 import { Spinner } from '#/components/loading'
 import {
   COMMON_KEYS,
@@ -74,6 +75,8 @@ type Props = {
   addToPlaylist?: ReactNode
   /** When viewing from a playlist, back goes to that playlist. */
   backTo?: { playlistId: string; label: string }
+  /** Present when the signed-in user created this song. */
+  editSong?: { username: string; slug: string }
 }
 
 export function ViewerToolbar({
@@ -102,11 +105,15 @@ export function ViewerToolbar({
   favorites,
   addToPlaylist,
   backTo,
+  editSong,
 }: Props) {
   const hasPrev = page > 0
   const hasNext = page < pageCount - 1
   const multiPage = pageCount > 1
   const [colorsOpen, setColorsOpen] = useState(false)
+  const actionsRef = useHorizontalWheel<HTMLDivElement>()
+  const controlsRef = useHorizontalWheel<HTMLDivElement>()
+  const pageDotsRef = useHorizontalWheel<HTMLDivElement>()
   const scalePercent = Math.round(textScale * 100)
   const canShrink = textScale > TEXT_SCALE_MIN + 0.001
   const canGrow = textScale < TEXT_SCALE_MAX - 0.001
@@ -136,10 +143,24 @@ export function ViewerToolbar({
           </Link>
         )}
         <div className="viewer-toolbar__titles">
-          <h1 className="viewer-title">{title}</h1>
+          <div className="viewer-title-row">
+            <h1 className="viewer-title">{title}</h1>
+            {currentKey ? (
+              <span
+                className="viewer-key"
+                title={
+                  currentKey === originalKey
+                    ? `Key of ${currentKey}`
+                    : `Key of ${currentKey} (original ${originalKey})`
+                }
+              >
+                {currentKey}
+              </span>
+            ) : null}
+          </div>
           <p className="viewer-artist">{artist}</p>
         </div>
-        <div className="viewer-toolbar__actions">
+        <div ref={actionsRef} className="viewer-toolbar__actions">
           {favorites?.showFavoritesToggle ? (
             <button
               type="button"
@@ -205,6 +226,18 @@ export function ViewerToolbar({
             </button>
           ) : null}
           {addToPlaylist}
+          {editSong ? (
+            <Link
+              to="/songs/$username/$slug/edit"
+              params={{
+                username: editSong.username,
+                slug: editSong.slug,
+              }}
+              className="toolbar-btn"
+            >
+              Edit
+            </Link>
+          ) : null}
           <button
             type="button"
             className="toolbar-btn toolbar-btn--print"
@@ -216,7 +249,10 @@ export function ViewerToolbar({
         </div>
       </div>
 
-      <div className="viewer-toolbar__controls viewer-controls">
+      <div
+        ref={controlsRef}
+        className="viewer-toolbar__controls viewer-controls"
+      >
         <label className="control control--key">
           <span>Key</span>
           <select
@@ -428,6 +464,7 @@ export function ViewerToolbar({
                 {page + 1}/{pageCount}
               </span>
               <div
+                ref={pageDotsRef}
                 className="page-dots"
                 role="tablist"
                 aria-label="Song pages"

@@ -1,11 +1,14 @@
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { AddToPlaylistButton } from '#/components/AddToPlaylistButton'
 import { FavoriteStarButton } from '#/components/FavoriteStarButton'
+import { SongListFilters } from '#/components/SongListFilters'
 import { BusyButton, SongListSkeleton } from '#/components/loading'
 import { APP_NAME } from '#/lib/brand'
 import {
   downloadChordPro,
+  filterSongs,
+  type LetterFilter,
   type SongListItem,
 } from '#/lib/songbook'
 import { createClient } from '#/lib/supabase/client'
@@ -85,6 +88,13 @@ function MySongsPage() {
   )
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [letter, setLetter] = useState<LetterFilter>('all')
+
+  const filtered = useMemo(
+    () => filterSongs(songs, query, letter),
+    [songs, query, letter],
+  )
 
   const onExport = async (song: SongListItem) => {
     setError(null)
@@ -181,8 +191,22 @@ function MySongsPage() {
           exported .chordpro file.
         </p>
       ) : (
+        <>
+          <SongListFilters
+            query={query}
+            onQueryChange={setQuery}
+            letter={letter}
+            onLetterChange={setLetter}
+            placeholder="Search title or artist"
+            searchLabel="Search my songs"
+          />
+          {filtered.length === 0 ? (
+            <p className="empty-state">
+              No songs match your search or letter filter.
+            </p>
+          ) : (
         <ul className="song-list">
-          {songs.map((song) => {
+          {filtered.map((song) => {
             const rowBusy = busyKey?.endsWith(`:${song.id}`) ?? false
             return (
               <li key={song.id} className="song-list__item">
@@ -297,6 +321,8 @@ function MySongsPage() {
             )
           })}
         </ul>
+          )}
+        </>
       )}
     </main>
   )
