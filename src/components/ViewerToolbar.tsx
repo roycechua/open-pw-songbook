@@ -74,6 +74,8 @@ type Props = {
   addToPlaylist?: ReactNode
   /** When viewing from a playlist, back goes to that playlist. */
   backTo?: { playlistId: string; label: string }
+  /** Present when the signed-in user created this song. */
+  editSong?: { username: string; slug: string }
 }
 
 export function ViewerToolbar({
@@ -102,6 +104,7 @@ export function ViewerToolbar({
   favorites,
   addToPlaylist,
   backTo,
+  editSong,
 }: Props) {
   const hasPrev = page > 0
   const hasNext = page < pageCount - 1
@@ -136,7 +139,21 @@ export function ViewerToolbar({
           </Link>
         )}
         <div className="viewer-toolbar__titles">
-          <h1 className="viewer-title">{title}</h1>
+          <div className="viewer-title-row">
+            <h1 className="viewer-title">{title}</h1>
+            {currentKey ? (
+              <span
+                className="viewer-key"
+                title={
+                  currentKey === originalKey
+                    ? `Key of ${currentKey}`
+                    : `Key of ${currentKey} (original ${originalKey})`
+                }
+              >
+                {currentKey}
+              </span>
+            ) : null}
+          </div>
           <p className="viewer-artist">{artist}</p>
         </div>
         <div className="viewer-toolbar__actions">
@@ -205,6 +222,18 @@ export function ViewerToolbar({
             </button>
           ) : null}
           {addToPlaylist}
+          {editSong ? (
+            <Link
+              to="/songs/$username/$slug/edit"
+              params={{
+                username: editSong.username,
+                slug: editSong.slug,
+              }}
+              className="toolbar-btn"
+            >
+              Edit
+            </Link>
+          ) : null}
           <button
             type="button"
             className="toolbar-btn toolbar-btn--print"

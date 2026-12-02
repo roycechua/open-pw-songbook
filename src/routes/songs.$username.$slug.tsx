@@ -74,6 +74,11 @@ function SongPage() {
         songStatus={meta.status}
         userId={user?.userId ?? null}
         playlistId={user ? (playlistId ?? null) : null}
+        editSong={
+          isOwner
+            ? { username: meta.username, slug: meta.slug }
+            : null
+        }
       />
     </div>
   )

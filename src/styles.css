@@ -197,6 +197,7 @@ input {
 
 .toolbar-btn:hover:not(:disabled) {
   border-color: var(--accent);
+  text-decoration: none;
 }
 
 .toolbar-btn.is-active,
@@ -1607,14 +1608,31 @@ input {
   min-width: 0;
 }
 
+.viewer-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
 .viewer-title {
   margin: 0;
+  min-width: 0;
   font-size: 1.05rem;
   font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.viewer-key {
+  flex-shrink: 0;
+  font-family: var(--font-chord);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--chord);
 }
 
 .viewer-artist {
@@ -2897,8 +2915,19 @@ input {
   }
 
   .print-header h1 {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
     margin: 0 0 0.25rem;
     font-size: 1.4rem;
+  }
+
+  .print-header__key {
+    flex-shrink: 0;
+    font-family: var(--font-chord);
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--chord);
   }
 
   .print-header p {
