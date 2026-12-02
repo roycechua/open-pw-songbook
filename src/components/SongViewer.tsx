@@ -74,6 +74,8 @@ type Props = {
   userId?: string | null
   /** When set, the sidebar shows this playlist instead of favorites. */
   playlistId?: string | null
+  /** Present when the signed-in user created this song. */
+  editSong?: { username: string; slug: string } | null
 }
 
 export function SongViewer({
@@ -85,6 +87,7 @@ export function SongViewer({
   songStatus,
   userId = null,
   playlistId = null,
+  editSong = null,
 }: Props) {
   const fullscreen = useFullscreen()
   const [currentKey, setCurrentKey] = useState(parsed.key || originalKey)
@@ -769,6 +772,7 @@ export function SongViewer({
             ? { playlistId, label: playlist?.name ?? 'Playlist' }
             : undefined
         }
+        editSong={editSong ?? undefined}
       />
 
       {playlistNotice ? (
@@ -827,10 +831,13 @@ export function SongViewer({
               >
                 {i === 0 && (
                   <div className="print-only print-header">
-                    <h1>{title}</h1>
-                    <p>
-                      {artist} · Key: {currentKey}
-                    </p>
+                    <h1>
+                      {title}
+                      {currentKey ? (
+                        <span className="print-header__key">{currentKey}</span>
+                      ) : null}
+                    </h1>
+                    {artist ? <p>{artist}</p> : null}
                   </div>
                 )}
                 <div
@@ -884,10 +891,13 @@ export function SongViewer({
       {/* Full song for print (all pages stacked) */}
       <div className="print-only print-full-song" aria-hidden="true">
         <div className="print-header">
-          <h1>{title}</h1>
-          <p>
-            {artist} · Key: {currentKey}
-          </p>
+          <h1>
+            {title}
+            {currentKey ? (
+              <span className="print-header__key">{currentKey}</span>
+            ) : null}
+          </h1>
+          {artist ? <p>{artist}</p> : null}
         </div>
         {charts !== 'off' && (
           <ChordChartsStrip
