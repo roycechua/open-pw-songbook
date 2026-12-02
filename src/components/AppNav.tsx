@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { BusyButton } from '#/components/loading'
 import { APP_NAME, APP_SHORT_NAME } from '#/lib/brand'
+import { useHorizontalWheel } from '#/lib/useHorizontalWheel'
 import type { AuthSession } from '#/lib/supabase'
 import {
   UNVERIFIED_RESET_NOTE,
@@ -67,6 +68,7 @@ export function AppNav({ user }: AppNavProps) {
 
   const [busy, setBusy] = useState(false)
   const [resendNote, setResendNote] = useState<string | null>(null)
+  const tabbarRef = useHorizontalWheel<HTMLElement>()
 
   if (hideChrome) {
     return null
@@ -238,7 +240,7 @@ export function AppNav({ user }: AppNavProps) {
         </p>
       ) : null}
 
-      <nav className="tabbar" aria-label="Primary">
+      <nav ref={tabbarRef} className="tabbar" aria-label="Primary">
         <Link
           to="/"
           className={onDiscover ? 'tabbar__item is-active' : 'tabbar__item'}

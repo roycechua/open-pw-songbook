@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
+import { useHorizontalWheel } from '#/lib/useHorizontalWheel'
 import { Spinner } from '#/components/loading'
 import {
   COMMON_KEYS,
@@ -110,6 +111,9 @@ export function ViewerToolbar({
   const hasNext = page < pageCount - 1
   const multiPage = pageCount > 1
   const [colorsOpen, setColorsOpen] = useState(false)
+  const actionsRef = useHorizontalWheel<HTMLDivElement>()
+  const controlsRef = useHorizontalWheel<HTMLDivElement>()
+  const pageDotsRef = useHorizontalWheel<HTMLDivElement>()
   const scalePercent = Math.round(textScale * 100)
   const canShrink = textScale > TEXT_SCALE_MIN + 0.001
   const canGrow = textScale < TEXT_SCALE_MAX - 0.001
@@ -156,7 +160,7 @@ export function ViewerToolbar({
           </div>
           <p className="viewer-artist">{artist}</p>
         </div>
-        <div className="viewer-toolbar__actions">
+        <div ref={actionsRef} className="viewer-toolbar__actions">
           {favorites?.showFavoritesToggle ? (
             <button
               type="button"
@@ -245,7 +249,10 @@ export function ViewerToolbar({
         </div>
       </div>
 
-      <div className="viewer-toolbar__controls viewer-controls">
+      <div
+        ref={controlsRef}
+        className="viewer-toolbar__controls viewer-controls"
+      >
         <label className="control control--key">
           <span>Key</span>
           <select
@@ -457,6 +464,7 @@ export function ViewerToolbar({
                 {page + 1}/{pageCount}
               </span>
               <div
+                ref={pageDotsRef}
                 className="page-dots"
                 role="tablist"
                 aria-label="Song pages"
