@@ -30,6 +30,10 @@ type Props = {
   onReorder: (next: PlaylistSong[]) => void
   onRemove: (song: PlaylistSong) => void
   busySongId?: string | null
+  /** Setlist positions (0-based) when `songs` is a filtered subset. */
+  positions?: ReadonlyMap<string, number>
+  /** Drag and move-to-top/bottom. Off while the list is filtered. */
+  canReorder?: boolean
 }
 
 export function SortableSongList({
@@ -38,6 +42,8 @@ export function SortableSongList({
   onReorder,
   onRemove,
   busySongId = null,
+  positions,
+  canReorder = true,
 }: Props) {
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
@@ -50,13 +56,14 @@ export function SortableSongList({
   )
 
   const moveTo = (song: PlaylistSong, index: number) => {
+    if (!canReorder) return
     const from = songs.findIndex((s) => s.songId === song.songId)
     if (from < 0 || from === index) return
     onReorder(arrayMove(songs, from, index))
   }
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) return
+    if (!canReorder || !over || active.id === over.id) return
     const from = songs.findIndex((s) => s.songId === active.id)
     const to = songs.findIndex((s) => s.songId === over.id)
     if (from < 0 || to < 0) return
@@ -100,9 +107,10 @@ export function SortableSongList({
               key={song.songId}
               playlistId={playlistId}
               song={song}
-              index={index}
+              index={positions?.get(song.songId) ?? index}
               count={songs.length}
               busy={busySongId === song.songId}
+              canReorder={canReorder}
               onMoveTop={() => moveTo(song, 0)}
               onMoveBottom={() => moveTo(song, songs.length - 1)}
               onRemove={() => onRemove(song)}
@@ -124,6 +132,7 @@ type RowProps = {
   index: number
   count: number
   busy: boolean
+  canReorder: boolean
   onMoveTop: () => void
   onMoveBottom: () => void
   onRemove: () => void
@@ -135,6 +144,7 @@ function SortableRow({
   index,
   count,
   busy,
+  canReorder,
   onMoveTop,
   onMoveBottom,
   onRemove,
@@ -162,9 +172,15 @@ function SortableRow({
         type="button"
         ref={setActivatorNodeRef}
         className="sortable-row__handle"
-        aria-label={`Reorder ${song.title}`}
-        {...attributes}
-        {...listeners}
+        aria-label={
+          canReorder
+            ? `Reorder ${song.title}`
+            : `Clear the filter to reorder ${song.title}`
+        }
+        title={canReorder ? 'Drag to reorder' : 'Clear the filter to reorder'}
+        disabled={!canReorder}
+        {...(canReorder ? attributes : {})}
+        {...(canReorder ? listeners : {})}
       >
         <GripIcon />
       </button>
@@ -185,14 +201,16 @@ function SortableRow({
         </span>
       </Link>
       <div className="sortable-row__actions">
-        <RowMenu
-          title={song.title}
-          canMoveUp={index > 0}
-          canMoveDown={index < count - 1}
-          disabled={busy}
-          onMoveTop={onMoveTop}
-          onMoveBottom={onMoveBottom}
-        />
+        {canReorder ? (
+          <RowMenu
+            title={song.title}
+            canMoveUp={index > 0}
+            canMoveDown={index < count - 1}
+            disabled={busy}
+            onMoveTop={onMoveTop}
+            onMoveBottom={onMoveBottom}
+          />
+        ) : null}
         <button
           type="button"
           className="icon-btn icon-btn--danger"

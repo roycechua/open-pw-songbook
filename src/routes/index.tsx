@@ -3,13 +3,17 @@ import { useEffect, useMemo, useState } from 'react'
 import { AddToPlaylistButton } from '#/components/AddToPlaylistButton'
 import { FavoriteStarButton } from '#/components/FavoriteStarButton'
 import { PlaylistCard } from '#/components/PlaylistCard'
+import { SongListFilters } from '#/components/SongListFilters'
 import { SongListSkeleton } from '#/components/loading'
 import { APP_NAME } from '#/lib/brand'
 import {
   HOME_PLAYLIST_PREVIEW_LIMIT,
   listPlaylists,
 } from '#/lib/songbook/playlists'
-import { matchesSongSearch } from '#/lib/songbook/search'
+import {
+  filterSongs,
+  type LetterFilter,
+} from '#/lib/songbook/search'
 import { createClient } from '#/lib/supabase/client'
 import {
   loadHomeExtrasClient,
@@ -20,7 +24,6 @@ import {
   loadPublishedSongs,
   type HomeExtras,
 } from '#/lib/songbook/song-server'
-import type { SongListItem } from '#/lib/songbook/types'
 
 const NO_EXTRAS: HomeExtras = { playlists: [], favoriteSongIds: [] }
 
@@ -45,25 +48,6 @@ export const Route = createFileRoute('/')({
     meta: [{ title: APP_NAME }],
   }),
 })
-
-const LETTERS = [
-  ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),
-  '#',
-] as const
-
-type LetterFilter = (typeof LETTERS)[number] | 'all'
-
-function titleFirstLetter(title: string): string {
-  const trimmed = title.trim()
-  if (!trimmed) return '#'
-  const first = trimmed[0]!.toUpperCase()
-  return /^[A-Z]$/.test(first) ? first : '#'
-}
-
-function matchesLetter(song: SongListItem, letter: LetterFilter): boolean {
-  if (letter === 'all') return true
-  return titleFirstLetter(song.title) === letter
-}
 
 function SongIndex() {
   const { songs, extras } = Route.useLoaderData()
@@ -90,12 +74,10 @@ function SongIndex() {
       .catch(() => {})
   }
 
-  const filtered = useMemo(() => {
-    const trimmed = query.trim()
-    return songs.filter(
-      (song) => matchesSongSearch(song, trimmed) && matchesLetter(song, letter),
-    )
-  }, [songs, query, letter])
+  const filtered = useMemo(
+    () => filterSongs(songs, query, letter),
+    [songs, query, letter],
+  )
 
   const setFavorite = (songId: string, favorited: boolean) => {
     setRowError(null)
@@ -142,51 +124,12 @@ function SongIndex() {
         </p>
       ) : (
         <>
-          <div className="song-index__filters">
-            <label className="song-index__search">
-              <span className="visually-hidden">Search songs</span>
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search title, artist, or @username"
-                autoComplete="off"
-              />
-            </label>
-            <div
-              className="letter-chips"
-              role="group"
-              aria-label="Filter by title first letter"
-            >
-              <button
-                type="button"
-                className={
-                  letter === 'all'
-                    ? 'letter-chip letter-chip--active'
-                    : 'letter-chip'
-                }
-                aria-pressed={letter === 'all'}
-                onClick={() => setLetter('all')}
-              >
-                All
-              </button>
-              {LETTERS.map((ch) => (
-                <button
-                  key={ch}
-                  type="button"
-                  className={
-                    letter === ch
-                      ? 'letter-chip letter-chip--active'
-                      : 'letter-chip'
-                  }
-                  aria-pressed={letter === ch}
-                  onClick={() => setLetter(ch)}
-                >
-                  {ch}
-                </button>
-              ))}
-            </div>
-          </div>
+          <SongListFilters
+            query={query}
+            onQueryChange={setQuery}
+            letter={letter}
+            onLetterChange={setLetter}
+          />
 
           {filtered.length === 0 ? (
             <p className="empty-state">
