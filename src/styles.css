@@ -538,29 +538,43 @@ input {
   right: 0;
   bottom: 0;
   z-index: 40;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  display: flex;
   align-items: stretch;
+  /* Labels stay intact and the row scrolls instead of clipping. A mouse
+     wheel over the bar moves it sideways (see useHorizontalWheel). */
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
   height: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--surface);
   border-top: 1px solid var(--border);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.tabbar::-webkit-scrollbar,
+.viewer-controls::-webkit-scrollbar,
+.viewer-toolbar__actions::-webkit-scrollbar,
+.page-dots::-webkit-scrollbar {
+  height: 0.45rem;
 }
 
 .tabbar__item {
   appearance: none;
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.2rem;
-  min-width: 0;
+  min-width: 4.75rem;
+  padding: 0.15rem 0.55rem;
   border: 0;
   background: transparent;
   color: var(--muted);
   font-size: 0.7rem;
   font-weight: 600;
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
 }
@@ -1652,13 +1666,11 @@ input {
   align-items: center;
   gap: 0.4rem;
   margin: 0 calc(-1 * var(--page-pad));
-  padding: 0 var(--page-pad) 0.1rem;
+  padding: 0 var(--page-pad) 0.35rem;
   overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.viewer-toolbar__actions::-webkit-scrollbar {
-  display: none;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .viewer-toolbar__actions > * {
@@ -1693,13 +1705,11 @@ input {
   min-height: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px));
   padding: 0.6rem var(--page-pad) calc(0.6rem + env(safe-area-inset-bottom, 0px));
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   background: var(--surface);
   border-top: 1px solid var(--border);
-  scrollbar-width: none;
-}
-
-.viewer-controls::-webkit-scrollbar {
-  display: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .viewer-controls > * {
@@ -1934,6 +1944,7 @@ input {
   align-items: center;
   gap: 0.25rem;
   min-width: 2.75rem;
+  max-width: 100%;
 }
 
 .page-nav .page-indicator {
@@ -1971,8 +1982,13 @@ input {
 .page-dots {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.28rem;
+  max-width: min(11rem, 46vw);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .page-dot {
@@ -2064,7 +2080,8 @@ input {
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .page-scroller--vertical {
@@ -2077,7 +2094,69 @@ input {
 }
 
 .page-scroller::-webkit-scrollbar {
-  display: none;
+  height: 0.45rem;
+  width: 0.45rem;
+}
+
+/* Touch keeps the swipe-only look. A mouse gets a real scrollbar. */
+@media (pointer: coarse) {
+  .tabbar,
+  .viewer-controls,
+  .viewer-toolbar__actions,
+  .page-dots,
+  .page-scroller {
+    scrollbar-width: none;
+  }
+
+  .tabbar::-webkit-scrollbar,
+  .viewer-controls::-webkit-scrollbar,
+  .viewer-toolbar__actions::-webkit-scrollbar,
+  .page-dots::-webkit-scrollbar,
+  .page-scroller::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* A tall screen with a mouse has room to wrap the song controls, so they
+   are not stuck in one bottom row that has to be swiped. */
+@media (max-width: 47.99rem) and (pointer: fine) and (min-height: 40rem) {
+  .song-viewer {
+    padding-bottom: 0;
+  }
+
+  .viewer-controls {
+    position: static;
+    z-index: auto;
+    flex-wrap: wrap;
+    min-height: 0;
+    padding: 0 var(--page-pad) 0.75rem;
+    overflow: visible;
+    background: transparent;
+    border-top: 0;
+  }
+
+  .viewer-controls > * {
+    order: 0;
+  }
+
+  .control--key > span,
+  .control--density > span,
+  .control--columns > span {
+    display: inline;
+  }
+
+  .page-nav {
+    margin-left: auto;
+  }
+
+  .color-menu__panel {
+    position: absolute;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    top: calc(100% + 0.5rem);
+    min-width: min(20rem, calc(100vw - 2 * var(--page-pad)));
+  }
 }
 
 .page-edge {
