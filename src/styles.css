@@ -3569,6 +3569,17 @@ input {
   background: var(--accent-soft);
 }
 
+.sortable-row__handle:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.sortable-row__handle:disabled:hover,
+.sortable-row__handle:disabled:focus-visible {
+  color: var(--muted);
+  background: transparent;
+}
+
 .sortable-row.is-dragging .sortable-row__handle {
   cursor: grabbing;
   color: var(--accent);

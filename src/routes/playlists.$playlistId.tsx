@@ -8,6 +8,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { BusyButton, SongListSkeleton, Spinner } from '#/components/loading'
 import { songCountLabel } from '#/components/PlaylistCard'
+import { SongListFilters } from '#/components/SongListFilters'
 import { SortableSongList } from '#/components/SortableSongList'
 import { APP_NAME } from '#/lib/brand'
 import {
@@ -15,10 +16,12 @@ import {
   PLAYLIST_NAME_MAX,
   addSongToPlaylist,
   deletePlaylist,
+  filterSongs,
   matchesSongSearch,
   removeSongFromPlaylist,
   reorderPlaylistSongs,
   updatePlaylist,
+  type LetterFilter,
   type PlaylistSong,
   type SongListItem,
 } from '#/lib/songbook'
@@ -86,6 +89,8 @@ function PlaylistPage() {
   const [deleteBusy, setDeleteBusy] = useState(false)
 
   const [songs, setSongs] = useState<PlaylistSong[]>(playlist.songs)
+  const [listQuery, setListQuery] = useState('')
+  const [letter, setLetter] = useState<LetterFilter>('all')
   const savedSongsRef = useRef<PlaylistSong[]>(playlist.songs)
   const saveTimerRef = useRef<number | null>(null)
   const [saveState, setSaveState] = useState<SaveState>('idle')
@@ -99,6 +104,11 @@ function PlaylistPage() {
     savedSongsRef.current = playlist.songs
   }, [playlist])
 
+  useEffect(() => {
+    setListQuery('')
+    setLetter('all')
+  }, [playlist.id])
+
   useEffect(
     () => () => {
       if (saveTimerRef.current != null) {
@@ -109,6 +119,16 @@ function PlaylistPage() {
   )
 
   const songIds = useMemo(() => new Set(songs.map((s) => s.songId)), [songs])
+  const hasListFilters = listQuery.trim().length > 0 || letter !== 'all'
+  const visibleSongs = useMemo(
+    () => filterSongs(songs, listQuery, letter),
+    [songs, listQuery, letter],
+  )
+  const positions = useMemo(() => {
+    const map = new Map<string, number>()
+    songs.forEach((song, index) => map.set(song.songId, index))
+    return map
+  }, [songs])
 
   const onReorder = (next: PlaylistSong[]) => {
     setSongs(next)
@@ -352,6 +372,8 @@ function PlaylistPage() {
                 <>
                   <Spinner size="sm" label="" /> Saving…
                 </>
+              ) : hasListFilters && songs.length > 1 ? (
+                'Clear filters to reorder'
               ) : saveState === 'saved' ? (
                 'Order saved'
               ) : songs.length > 1 ? (
@@ -364,13 +386,30 @@ function PlaylistPage() {
               No songs yet. Search below, or use “Add to playlist” on any song.
             </p>
           ) : (
-            <SortableSongList
-              playlistId={playlist.id}
-              songs={songs}
-              busySongId={busySongId}
-              onReorder={onReorder}
-              onRemove={(song) => void onRemove(song)}
-            />
+            <>
+              <SongListFilters
+                query={listQuery}
+                onQueryChange={setListQuery}
+                letter={letter}
+                onLetterChange={setLetter}
+                searchLabel="Search songs in this playlist"
+              />
+              {visibleSongs.length === 0 ? (
+                <p className="empty-state">
+                  No songs match your search or letter filter.
+                </p>
+              ) : (
+                <SortableSongList
+                  playlistId={playlist.id}
+                  songs={visibleSongs}
+                  positions={positions}
+                  canReorder={!hasListFilters}
+                  busySongId={busySongId}
+                  onReorder={onReorder}
+                  onRemove={(song) => void onRemove(song)}
+                />
+              )}
+            </>
           )}
         </section>
 
